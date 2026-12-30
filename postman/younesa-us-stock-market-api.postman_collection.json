@@ -138,7 +138,7 @@
               "variable": [
                 {
                   "key": "q",
-                  "value": "KO",
+                  "value": "COST",
                   "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
                 }
               ]
@@ -581,7 +581,7 @@
               "variable": [
                 {
                   "key": "q",
-                  "value": "KO",
+                  "value": "COST",
                   "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
                 }
               ]
@@ -700,7 +700,7 @@
               "variable": [
                 {
                   "key": "q",
-                  "value": "KO",
+                  "value": "COST",
                   "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
                 }
               ]

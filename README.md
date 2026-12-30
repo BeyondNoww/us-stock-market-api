@@ -35,7 +35,21 @@ for p in api.statements("AAPL", statement="income", period="annual", limit=4)["d
 
 A company can be a ticker in capitals, an SEC CIK, or a name that only one filer has.
 
-A longer example, with insider trades: [`examples/statements_and_insiders.py`](examples/statements_and_insiders.py).
+A longer example is [`examples/statements_and_insiders.py`](examples/statements_and_insiders.py). Run for Apple on 30 Dec 2026 (filing links left out here):
+
+```text
+AAPL: annual income statement, $ billion
+  2026-09-26  revenue 478.8  net income 132.2  10-K filed 2026-11-03
+  2025-09-27  revenue 416.2  net income 112.0  10-K filed 2026-11-03
+  2024-09-28  revenue 391.0  net income 93.7  10-K filed 2026-11-03
+  2023-09-30  revenue 383.3  net income 97.0  10-K filed 2025-10-31
+Insider purchases (P) and sales (S), newest first
+  2026-12-22  S  2,480 shares  Newstead Jennifer
+  2026-12-16  S  114 shares  Borders Ben
+  2026-12-15  S  2,398 shares  Newstead Jennifer
+  2026-12-08  S  2,398 shares  Newstead Jennifer
+  2026-12-01  S  2,398 shares  Newstead Jennifer
+```
 
 **No key yet?** The [sandbox](https://younesa.com/tools/sandbox/) answers for 25 large companies without one.
 
@@ -59,6 +73,8 @@ A longer example, with insider trades: [`examples/statements_and_insiders.py`](e
 | Companies that match your conditions | `GET /screener` |
 | US economic data, with revisions | `GET /economy/observations` |
 
+**Still loading:** filing text, printed statements, segments, insider trades, 13D/13G and 13F holdings. New filings are added as they arrive, but older ones are only partly loaded, so many companies have gaps. When we don't hold something yet, the answer has `reason_code` set to `not_loaded` and costs no credit. See [what is loaded today](https://younesa.com/data/coverage/).
+
 Every route is in the [API reference](https://younesa.com/docs/integrations/rest-api/) and the [OpenAPI spec](https://mcp.younesa.com/v1/openapi.json).
 
 ## Postman
@@ -77,7 +93,6 @@ The collection is built from the live spec with `python3 scripts/build_postman.p
 ## Good to know
 
 - Prices are end-of-day, not live.
-- Insider and ownership history is still loading. See [what is loaded today](https://younesa.com/data/coverage/).
 - How much history you get, and whether you can show the data to other people, depends on your [plan](https://younesa.com/pricing/).
 - Some data asks you to show a credit. Answers list it in `sources`: see [data sources](https://younesa.com/docs/data-sources/).
 - Younesa returns reported figures and mechanically computed measures. It gives no buy or sell calls and is not investment advice.
