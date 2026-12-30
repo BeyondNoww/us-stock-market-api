@@ -1,0 +1,30 @@
+{
+  "pathDefaults": {"q": "AAPL"},
+  "routes": {
+    "/lookup": {"query": {"query": "AAPL"}},
+    "/companies/{q}/filings": {"query": {"forms": "10-K,10-Q", "limit": 5}},
+    "/companies/{q}/filing-text": {"path": {"q": "KO"}, "query": {"report": "quarterly", "item": "I-2"}},
+    "/earnings-filings": {"query": {"date_from": "{today-14d}"}},
+    "/ipo-filings": {"query": {"limit": 10}},
+    "/companies/{q}/statements": {"query": {"statement": "income", "period": "annual"}},
+    "/companies/{q}/statements/printed": {"path": {"q": "KO"}, "query": {"statement": "income", "report": "quarterly"}},
+    "/companies/{q}/facts": {"path": {"q": "TSLA"}, "query": {"concept": "NetIncomeLoss", "unit": "USD", "period": "quarter", "versions": "all"}},
+    "/companies/{q}/ratios": {"path": {"q": "AMZN"}, "query": {"period": "ttm"}},
+    "/companies/{q}/segments": {"path": {"q": "KO"}, "query": {"breakdown": "segment", "report": "quarterly"}},
+    "/companies/{q}/debt-maturities": {"path": {"q": "MSFT"}},
+    "/screener": {"query": {"filters": "net_margin>=0.2,revenue>1e9", "fields": "revenue_growth"}},
+    "/companies/{q}/insider-trades": {"query": {"codes": "P,S", "date_from": "{today-365d}"}},
+    "/companies/{q}/planned-sales": {"path": {"q": "AMZN"}},
+    "/companies/{q}/large-shareholders": {"path": {"q": "FNKO"}, "query": {"schedule": "13D"}},
+    "/companies/{q}/institutional-holdings": {},
+    "/funds/{q}/holdings": {"path": {"q": "SPY"}, "query": {"limit": 10}},
+    "/companies/{q}/prices": {"query": {"limit": 30}},
+    "/companies/{q}/corporate-actions": {"query": {"limit": 20}},
+    "/companies/{q}/returns": {},
+    "/companies/{q}/valuation": {"query": {"period": "ttm"}},
+    "/companies/{q}/valuation-history": {"query": {"frequency": "monthly", "limit": 12}},
+    "/economy/series": {"query": {"category": "inflation"}},
+    "/economy/observations": {"query": {"series": "us_cpi_all_items_nsa", "compute": "percent_change_from_year_ago"}},
+    "/gpu-prices": {"query": {"gpu": "h100", "kind": "on-demand"}}
+  }
+}

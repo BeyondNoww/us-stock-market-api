@@ -1,0 +1,1663 @@
+{
+  "info": {
+    "name": "Younesa: US stock market API (SEC EDGAR filings)",
+    "description": "Financial statements, filings and their text, insider trades, 13F and fund holdings, end-of-day prices, valuations and US economic data.\n\n1. Create a free API key at https://younesa.com/account/keys/ (no card).\n2. Open this collection's Variables tab and paste it into `apiKey`.\n3. Send \"Income statement, balance sheet or cash flow\" under Financials.\n\nEach request that returns data uses 1 credit from your plan: https://younesa.com/pricing/.\n\nPrices are end-of-day, not live. Figures are as filed or mechanically computed. Not investment advice.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{apiKey}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Dates in the sample requests are worked out from today, in UTC.",
+          "const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);",
+          "pm.collectionVariables.set(\"today_minus_365\", day(-365));",
+          "pm.collectionVariables.set(\"today_minus_14\", day(-14));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://mcp.younesa.com/v1"
+    },
+    {
+      "key": "apiKey",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Companies",
+      "description": "Find the company behind a ticker, CIK or name. The CIK is its identifier.",
+      "item": [
+        {
+          "name": "Find a company by ticker, CIK or name",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/lookup?query=AAPL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lookup"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "AAPL",
+                  "description": "Ticker, SEC CIK or company name. Alias `q`."
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Most candidates to return (1 to 50).",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "`company` is set when the query names exactly one filer. When it could mean several, `company` is null and `candidates` lists them: nothing is guessed. Every ticker the SEC lists under a company finds it (GOOGL and GOOG are both CIK 1652044), and a listed parent and its subsidiary are separate filers.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Filings",
+      "description": "SEC filings, with links to the original documents.",
+      "item": [
+        {
+          "name": "The text of a filing's items",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/filing-text?item=I-2&report=quarterly",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "filing-text"
+              ],
+              "query": [
+                {
+                  "key": "item",
+                  "value": "I-2",
+                  "description": "Item number as the form has it: `1A`, `7`, `2.02`; `II-1A` for Part II of a 10-Q."
+                },
+                {
+                  "key": "report",
+                  "value": "quarterly",
+                  "description": "The newest `annual` (10-K, 20-F, 40-F), `quarterly` (10-Q) or `current` (8-K) report read here."
+                },
+                {
+                  "key": "accession",
+                  "value": "",
+                  "description": "Read this filing of the company instead, amendments included: `0000320193-26-000026`.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Characters of text a page (1 to 40000).",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Characters to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "KO",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "Without `item`: the items found in the filing, with heading, length and a link to the place in the document, and `not_found` with the reason for each. With `item`: its text, a page at a time. `source_offsets` are characters in the document's HTML.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "A company's SEC filings, newest first",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/filings?forms=10-K,10-Q&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "filings"
+              ],
+              "query": [
+                {
+                  "key": "forms",
+                  "value": "10-K,10-Q",
+                  "description": "Comma-separated form types, matched exactly (`10-K` does not include `10-K/A`)."
+                },
+                {
+                  "key": "date_from",
+                  "value": "",
+                  "description": "Earliest date, inclusive (YYYY-MM-DD). Alias `from`.",
+                  "disabled": true
+                },
+                {
+                  "key": "date_to",
+                  "value": "",
+                  "description": "Latest date, inclusive (YYYY-MM-DD). Alias `to`.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "5",
+                  "description": "Rows per page (1 to 200)."
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Rows to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "AAPL",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "Each filing has its form, filing date, acceptance time (UTC), report date, 8-K items and links to the main document and the filing's page on sec.gov. `oldest_filing_held` is how far back the list goes for this company.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "8-K filings announcing results, newest first",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/earnings-filings?date_from={{today_minus_14}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "earnings-filings"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "",
+                  "description": "Ticker, CIK or name; omit for all companies. Alias `q`.",
+                  "disabled": true
+                },
+                {
+                  "key": "date_from",
+                  "value": "{{today_minus_14}}",
+                  "description": "Earliest date, inclusive (YYYY-MM-DD). Alias `from`."
+                },
+                {
+                  "key": "date_to",
+                  "value": "",
+                  "description": "Latest date, inclusive (YYYY-MM-DD). Alias `to`.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Rows per page (1 to 100).",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Rows to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Filings under 8-K item 2.02 (results of operations), across companies or for one. It is a feed of filings: the documents are not read and there are no results in it. `awaiting_item_numbers` counts recent 8-Ks whose item numbers have not been read yet. Dates are the New York day of acceptance.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "S-1 and F-1 offerings with their amendments, prospectus and effectiveness",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ipo-filings?limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ipo-filings"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "",
+                  "description": "Ticker, CIK or name; omit for all companies in a window of at most 1,100 days. Alias `q`.",
+                  "disabled": true
+                },
+                {
+                  "key": "include_already_reporting",
+                  "value": "",
+                  "description": "Also list offerings of companies that already reported to the SEC (always on with `query`).",
+                  "disabled": true
+                },
+                {
+                  "key": "date_from",
+                  "value": "",
+                  "description": "Earliest day of activity, inclusive (default: 90 days back). Alias `from`.",
+                  "disabled": true
+                },
+                {
+                  "key": "date_to",
+                  "value": "",
+                  "description": "Latest day of activity, inclusive. Alias `to`.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Offerings per page (1 to 50)."
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Rows to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "One entry per registration statement, the latest activity first, with all its filings and the furthest `status` reached.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Financials",
+      "description": "Figures companies tagged in their annual and quarterly reports, each with the filing it came from.",
+      "item": [
+        {
+          "name": "Debt due by year, as tagged in each report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/debt-maturities",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "debt-maturities"
+              ],
+              "query": [
+                {
+                  "key": "reports",
+                  "value": "",
+                  "description": "`annual`, `quarterly` (10-Q only) or `all`.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Most reports to return (1 to 20).",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "MSFT",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "One entry per report, newest first, with the principal due in each coming year as tagged, the fiscal year end it refers to, and any total the report tags for the same debt. A year the report does not tag is absent.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "One XBRL concept over time, as filed",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/facts?concept=NetIncomeLoss&unit=USD&period=quarter&versions=all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "facts"
+              ],
+              "query": [
+                {
+                  "key": "concept",
+                  "value": "NetIncomeLoss",
+                  "description": "XBRL concept name, exactly as tagged: `Revenues` or `us-gaap:Revenues`."
+                },
+                {
+                  "key": "taxonomy",
+                  "value": "",
+                  "description": "`us-gaap`, `ifrs-full`, `dei` or `srt`.",
+                  "disabled": true
+                },
+                {
+                  "key": "unit",
+                  "value": "USD",
+                  "description": "Keep one unit: `USD`, `USD/shares`, `shares`, `pure`."
+                },
+                {
+                  "key": "period",
+                  "value": "quarter",
+                  "description": "Keep one period length: `instant`, `quarter`, `half_year`, `nine_months`, `year`, `other` or `any`."
+                },
+                {
+                  "key": "versions",
+                  "value": "all",
+                  "description": "`all`, or `latest` for one row per period."
+                },
+                {
+                  "key": "date_from",
+                  "value": "",
+                  "description": "Earliest date, inclusive (YYYY-MM-DD). Alias `from`.",
+                  "disabled": true
+                },
+                {
+                  "key": "date_to",
+                  "value": "",
+                  "description": "Latest date, inclusive (YYYY-MM-DD). Alias `to`.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Rows per page (1 to 500).",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Rows to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "TSLA",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "Every value the company filed for one concept, newest period first, each with its unit, period dates, form, accession number and filing date.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "Margins, returns, leverage, liquidity, growth and cash conversion",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/ratios?period=ttm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "ratios"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "ttm",
+                  "description": "`annual`, `quarterly` or `ttm` (twelve months)."
+                },
+                {
+                  "key": "basis",
+                  "value": "",
+                  "description": "`latest` or `original` filing, as in statements.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Periods per page (1 to 20).",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Periods to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "AMZN",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "One entry per period, newest first. `formulas` defines each ratio, `inputs` has every figure used with its unit, tag, dates and accession number, and `not_calculated` gives the reason for a null ratio. Ratios are fractions or multiples.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "One report's figures by segment, product and geography",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/segments?breakdown=segment&report=quarterly",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "segments"
+              ],
+              "query": [
+                {
+                  "key": "breakdown",
+                  "value": "segment",
+                  "description": "`segment`, `product`, `geography`, `reconciling` or `all`."
+                },
+                {
+                  "key": "statement",
+                  "value": "",
+                  "description": "`income`, `balance_sheet` (amounts at a date), `cash_flow` (cash flows and capital spending) or `all`.",
+                  "disabled": true
+                },
+                {
+                  "key": "concept",
+                  "value": "",
+                  "description": "Keep one XBRL tag, such as `us-gaap:Revenues`.",
+                  "disabled": true
+                },
+                {
+                  "key": "report",
+                  "value": "quarterly",
+                  "description": "The newest `annual` (10-K, 20-F, 40-F) or `quarterly` (10-Q) report read here."
+                },
+                {
+                  "key": "accession",
+                  "value": "",
+                  "description": "Read this filing of the company instead, amendments included: `0000320193-26-000026`.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Groups per page (1 to 100).",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Groups to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "KO",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "The figures one report splits by business segment, product or service, or geography, grouped by what they are for. `dimensions` lists every axis and member of the XBRL context with the company's labels.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "Income statement, balance sheet or cash flow",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/statements?statement=income&period=annual",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "statements"
+              ],
+              "query": [
+                {
+                  "key": "statement",
+                  "value": "income",
+                  "description": "`income`, `balance_sheet` or `cash_flow`."
+                },
+                {
+                  "key": "period",
+                  "value": "annual",
+                  "description": "`annual`, `quarterly` or `year_to_date` (from the start of the fiscal year, how most companies report cash flow during the year)."
+                },
+                {
+                  "key": "basis",
+                  "value": "",
+                  "description": "Which filing each column comes from: `latest`, the most recently filed report of the period, or `original`, the first one held.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Most periods to return (1 to 20).",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "AAPL",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "One column per period, newest first, built from the XBRL facts of one filing per column. Every line carries its value, unit, tag and accession number; a missing value is null, never 0, and no line is calculated. Quarters are three-month figures as filed: the fourth quarter appears only when a company reports it.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "A statement exactly as printed in one report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/statements/printed?statement=income&report=quarterly",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "statements",
+                "printed"
+              ],
+              "query": [
+                {
+                  "key": "statement",
+                  "value": "income",
+                  "description": "`income`, `comprehensive_income`, `balance_sheet`, `cash_flow` or `equity`."
+                },
+                {
+                  "key": "report",
+                  "value": "quarterly",
+                  "description": "The newest `annual` (10-K, 20-F, 40-F) or `quarterly` (10-Q) report read here."
+                },
+                {
+                  "key": "accession",
+                  "value": "",
+                  "description": "Read this filing of the company instead, amendments included: `0000320193-26-000026`.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Lines per page (1 to 500).",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Lines to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "KO",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "The company's own lines in the order printed, with labels, indentation and column headings. Each figure has the text as printed and the exact `value` of the XBRL fact tagged on it, whose sign can differ from the printed one. `scale` 6 means printed in millions. A figure has its column's period unless it names its own.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "Listed companies whose figures meet given limits",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/screener?filters=net_margin>=0.2,revenue>1e9&fields=revenue_growth",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "screener"
+              ],
+              "query": [
+                {
+                  "key": "filters",
+                  "value": "net_margin>=0.2,revenue>1e9",
+                  "description": "Comma-separated, all must hold: `net_margin>=0.2,revenue>1e9` (`>=`, `<=`, `>`, `<`, `=`; at most 10)."
+                },
+                {
+                  "key": "period",
+                  "value": "",
+                  "description": "`annual`, `quarterly` or `ttm`.",
+                  "disabled": true
+                },
+                {
+                  "key": "fields",
+                  "value": "revenue_growth",
+                  "description": "Comma-separated figures to add to each row (at most 10)."
+                },
+                {
+                  "key": "sic",
+                  "value": "",
+                  "description": "SEC industry code, or its first digits.",
+                  "disabled": true
+                },
+                {
+                  "key": "currency",
+                  "value": "",
+                  "description": "Currency of the amounts filtered or sorted: statement amounts by reporting currency, market amounts (price, market cap, EV, dollar volume) by price currency.",
+                  "disabled": true
+                },
+                {
+                  "key": "period_end_from",
+                  "value": "",
+                  "description": "Leave out periods that ended before this date (default: 550 days ago).",
+                  "disabled": true
+                },
+                {
+                  "key": "sort_by",
+                  "value": "",
+                  "description": "`name` or a figure.",
+                  "disabled": true
+                },
+                {
+                  "key": "descending",
+                  "value": "",
+                  "description": "Reverse the order.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Companies per page (1 to 100).",
+                  "disabled": true
+                },
+                {
+                  "key": "after",
+                  "value": "",
+                  "description": "`next_after` of the previous page.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Filters on reported statement lines and the ratios of `/companies/{q}/ratios`. Each company is judged on its own newest period; `period_end` says which, and `newer_report` names a later report whose figures are not in the row; a worked-out fourth quarter has `derived`.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Economy",
+      "description": "US economic statistics as their agencies published them, with every later revision seen, and listed GPU rental prices. Each answer carries the credit, notice and rights to pass on.",
+      "item": [
+        {
+          "name": "US economic data over time, with revisions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/economy/observations?series=us_cpi_all_items_nsa&compute=percent_change_from_year_ago",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "economy",
+                "observations"
+              ],
+              "query": [
+                {
+                  "key": "series",
+                  "value": "us_cpi_all_items_nsa",
+                  "description": "Comma-separated series ids (up to 15), the sources' own ids, or `us_treasury_yield_curve`."
+                },
+                {
+                  "key": "date_from",
+                  "value": "",
+                  "description": "Earliest period, inclusive (YYYY-MM-DD). Alias `from`.",
+                  "disabled": true
+                },
+                {
+                  "key": "date_to",
+                  "value": "",
+                  "description": "Latest period, inclusive (YYYY-MM-DD). Alias `to`.",
+                  "disabled": true
+                },
+                {
+                  "key": "as_of",
+                  "value": "",
+                  "description": "Values as they were held at the end of this New York day (YYYY-MM-DD).",
+                  "disabled": true
+                },
+                {
+                  "key": "vintages",
+                  "value": "",
+                  "description": "Add every version seen of a value that changed.",
+                  "disabled": true
+                },
+                {
+                  "key": "compute",
+                  "value": "percent_change_from_year_ago",
+                  "description": "Also compute `change`, `percent_change`, `change_from_year_ago` or `percent_change_from_year_ago`; `computation` gives the formula."
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Periods per series (1 to 400).",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Rows to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Each series' values as published, newest period first. A period the source lists without a value is null with the source's reason in `flags`; nothing is filled.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "Find US economic series",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/economy/series?category=inflation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "economy",
+                "series"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "",
+                  "description": "Words that must all match. Empty lists everything. Alias `q`.",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "inflation",
+                  "description": "`gdp`, `inflation`, `income_spending`, `jobs`, `interest_rates` or `treasury_yields`."
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Series per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Rows to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "The series held, each with its unit, frequency, seasonal adjustment, the source's own id, the first period and the latest value. `releases` gives the next release date of each publication, and `sources` the credit, notice and rights to pass on with the data.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "Listed GPU rental prices by provider",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gpu-prices?gpu=h100&kind=on-demand",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gpu-prices"
+              ],
+              "query": [
+                {
+                  "key": "gpu",
+                  "value": "h100",
+                  "description": "Model: `h100` (every variant), `h100-sxm`, `rtx-4090`."
+                },
+                {
+                  "key": "provider",
+                  "value": "",
+                  "description": "Provider id, such as `lambda` or `runpod`.",
+                  "disabled": true
+                },
+                {
+                  "key": "kind",
+                  "value": "on-demand",
+                  "description": "`on-demand`, `spot`, `reserved`, `marketplace` and others."
+                },
+                {
+                  "key": "date_from",
+                  "value": "",
+                  "description": "Earliest date, inclusive (YYYY-MM-DD). Alias `from`.",
+                  "disabled": true
+                },
+                {
+                  "key": "date_to",
+                  "value": "",
+                  "description": "Latest date, inclusive (YYYY-MM-DD). Alias `to`.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Rows per page (1 to 300). An MCP result holds about 160 to 250 rows; page with `next_offset`.",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Rows to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "US dollars for one GPU for one hour, as listed by cloud providers and collected daily by a third party, gpurentalprices.com (CC BY 4.0: whoever republishes them must give the credit in `sources`). Without dates, the newest day held. Prices differ in `kind`, `commitment` and `min_gpus`.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Ownership",
+      "description": "Who holds, buys and sells a company's securities, as insiders, large shareholders, investment managers and funds report it to the SEC.",
+      "item": [
+        {
+          "name": "Insider transactions and holdings (Forms 3, 4 and 5)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/insider-trades?codes=P,S&date_from={{today_minus_365}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "insider-trades"
+              ],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "",
+                  "description": "`company`: `{q}` is the issuer. `insider`: `{q}` is the person's CIK or name.",
+                  "disabled": true
+                },
+                {
+                  "key": "report",
+                  "value": "",
+                  "description": "`transactions`, or `holdings` for positions reported without a transaction.",
+                  "disabled": true
+                },
+                {
+                  "key": "codes",
+                  "value": "P,S",
+                  "description": "Comma-separated transaction codes, for example `P,S`."
+                },
+                {
+                  "key": "date_from",
+                  "value": "{{today_minus_365}}",
+                  "description": "Earliest date, inclusive (YYYY-MM-DD). Alias `from`."
+                },
+                {
+                  "key": "date_to",
+                  "value": "",
+                  "description": "Latest date, inclusive (YYYY-MM-DD). Alias `to`.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Rows per page (1 to 200).",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Rows to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "AAPL",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "One row per line of a form, newest transaction first. A joint filing's line belongs to all of `insiders` together: never multiply it. A price given only in a footnote is null with the text in `footnotes`. `shares_times_price` is computed and is null when either is missing.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "Fund managers' holdings (Form 13F), by company or by manager",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/institutional-holdings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "institutional-holdings"
+              ],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "",
+                  "description": "`company`: `{q}` is the company or ETF held. `manager`: its CIK or name.",
+                  "disabled": true
+                },
+                {
+                  "key": "period",
+                  "value": "",
+                  "description": "Quarter end (YYYY-MM-DD). Default: the newest whose filing deadline has passed.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Positions per page (1 to 500).",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Rows to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "AAPL",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "Positions at a quarter end, largest value first. Each is the sum of the lines one manager reports for one security (`lines_added`), with options (`put_call`) and bonds apart. Values are in US dollars, also for reports filed in thousands before 3 January 2023.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "Holders above 5% (Schedules 13D and 13G), newest first",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/large-shareholders?schedule=13D",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "large-shareholders"
+              ],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "",
+                  "description": "`company`: `{q}` is the issuer. `holder`: `{q}` is the filer's CIK or name.",
+                  "disabled": true
+                },
+                {
+                  "key": "schedule",
+                  "value": "13D",
+                  "description": "`any`, `13D` or `13G`."
+                },
+                {
+                  "key": "versions",
+                  "value": "",
+                  "description": "`latest`: each filer's newest filing on the company. `all`: every one held.",
+                  "disabled": true
+                },
+                {
+                  "key": "date_from",
+                  "value": "",
+                  "description": "Earliest date, inclusive (YYYY-MM-DD). Alias `from`.",
+                  "disabled": true
+                },
+                {
+                  "key": "date_to",
+                  "value": "",
+                  "description": "Latest date, inclusive (YYYY-MM-DD). Alias `to`.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Filings per page (1 to 100).",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Rows to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "FNKO",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "One row per filing with every reporting person's own cover page. Persons of one filing usually report the same shares, so do not add them. Numbers and percentages are as filed. `group_box` is row 2 of the cover page: `a` member of a group, `b` not. `is_latest` marks the filer's newest schedule on that company and class.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "Planned insider sales (Form 144), newest first",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/planned-sales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "planned-sales"
+              ],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "",
+                  "description": "`company`: `{q}` is the issuer. `seller`: `{q}` is the seller's CIK or name.",
+                  "disabled": true
+                },
+                {
+                  "key": "date_from",
+                  "value": "",
+                  "description": "Earliest date, inclusive (YYYY-MM-DD). Alias `from`.",
+                  "disabled": true
+                },
+                {
+                  "key": "date_to",
+                  "value": "",
+                  "description": "Latest date, inclusive (YYYY-MM-DD). Alias `to`.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Notices per page (1 to 100).",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Rows to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "AMZN",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "Notices of proposed sales under Rule 144. A notice is not a completed trade: the sale may be smaller, later or not happen, and completed insider trades are in `/companies/{q}/insider-trades`. Values are as the seller states them. An amendment repeats the whole notice: `amends_accession` and `amended_by` link the two.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "What a fund holds, or which funds hold a company (Form N-PORT)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/funds/:q/holdings?limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "funds",
+                ":q",
+                "holdings"
+              ],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "",
+                  "description": "`fund`: `{q}` is the fund's ticker, series id or name. `company`: `{q}` is what is held: a company, or an ETF's ticker.",
+                  "disabled": true
+                },
+                {
+                  "key": "report_date",
+                  "value": "",
+                  "description": "Use the newest report on or before this day (YYYY-MM-DD). Default: the newest.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Rows per page (1 to 500)."
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Rows to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "SPY",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "From the public Form N-PORT reports of ETFs and listed closed-end funds. Only the report for the last month of each fiscal quarter is public, about 60 days after its date, so `report_date` is two to five months ago. The report covers all share classes of the fund.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Prices",
+      "description": "End-of-day stock prices, splits, dividends, trailing returns, market cap, enterprise value and point-in-time valuation multiples, with source attribution.",
+      "item": [
+        {
+          "name": "Stock splits, spin-offs and cash dividends",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/corporate-actions?limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "corporate-actions"
+              ],
+              "query": [
+                {
+                  "key": "kind",
+                  "value": "",
+                  "description": "`all`, `split` (spin-offs included), `dividend` or `spin_off`.",
+                  "disabled": true
+                },
+                {
+                  "key": "date_from",
+                  "value": "",
+                  "description": "Earliest date, inclusive (YYYY-MM-DD). Alias `from`.",
+                  "disabled": true
+                },
+                {
+                  "key": "date_to",
+                  "value": "",
+                  "description": "Latest date, inclusive (YYYY-MM-DD). Alias `to`.",
+                  "disabled": true
+                },
+                {
+                  "key": "ticker",
+                  "value": "",
+                  "description": "Specific share-class ticker when an issuer lists several.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Actions per page (1 to 200)."
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Rows to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "AAPL",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "Splits, spin-offs and cash dividends newest first, with ex-date and trailing 12-month dividends per share. A spin-off is an `action_type` `split` row whose `event_kind` is `spin_off`. `sources` names the publisher and redistribution rights.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "Daily OHLCV price history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/prices?limit=30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "prices"
+              ],
+              "query": [
+                {
+                  "key": "date_from",
+                  "value": "",
+                  "description": "Earliest date, inclusive (YYYY-MM-DD). Alias `from`.",
+                  "disabled": true
+                },
+                {
+                  "key": "date_to",
+                  "value": "",
+                  "description": "Latest date, inclusive (YYYY-MM-DD). Alias `to`.",
+                  "disabled": true
+                },
+                {
+                  "key": "adjusted",
+                  "value": "",
+                  "description": "`raw`, `split` or `total_return` (splits and dividends).",
+                  "disabled": true
+                },
+                {
+                  "key": "source",
+                  "value": "",
+                  "description": "`combined`, `iex` or `external`.",
+                  "disabled": true
+                },
+                {
+                  "key": "ticker",
+                  "value": "",
+                  "description": "Specific share-class ticker when an issuer lists several.",
+                  "disabled": true
+                },
+                {
+                  "key": "indicators",
+                  "value": "",
+                  "description": "Comma-separated daily indicators to add to every bar, such as `sma_50,sma_200,rsi_14`: `sma_20`, `sma_50`, `sma_100`, `sma_200`, `ema_20`, `ema_50`, `ema_200`, `rsi_14`, `macd`, `macd_signal`, `macd_histogram`, `bollinger_upper`, `bollinger_lower`, `atr_14`.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "30",
+                  "description": "Bars per page (1 to 500)."
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Rows to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "AAPL",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "End-of-day bars newest first, merging IEX TOPS bars (preferred on any date IEX covers) with historical backfill when enabled. Adjustments are computed at read time from raw bars and corporate actions. Each row and `sources` carry attribution and whether the source is redistributable.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "Trailing returns, 52-week range, risk, beta and technicals",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/returns",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "returns"
+              ],
+              "query": [
+                {
+                  "key": "as_of",
+                  "value": "",
+                  "description": "End date (YYYY-MM-DD); defaults to newest bar.",
+                  "disabled": true
+                },
+                {
+                  "key": "source",
+                  "value": "",
+                  "description": "`combined`, `iex` or `external`.",
+                  "disabled": true
+                },
+                {
+                  "key": "ticker",
+                  "value": "",
+                  "description": "Specific share-class ticker when an issuer lists several.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "AAPL",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "Trailing price and total returns (1d to 5y), 52-week high/low, volatility, max drawdown, beta against SPY, moving averages, RSI 14 and average volume/dollar volume.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "Market cap, enterprise value, multiples and yields",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/valuation?period=ttm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "valuation"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "ttm",
+                  "description": "`ttm` or `annual` statements."
+                },
+                {
+                  "key": "as_of",
+                  "value": "",
+                  "description": "Valuation date (YYYY-MM-DD); filters SEC filings by filed date.",
+                  "disabled": true
+                },
+                {
+                  "key": "source",
+                  "value": "",
+                  "description": "`combined`, `iex` or `external`.",
+                  "disabled": true
+                },
+                {
+                  "key": "ticker",
+                  "value": "",
+                  "description": "Specific share-class ticker when an issuer lists several.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "AAPL",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "Market cap, enterprise value, EV components, valuation multiples (P/E, P/B, P/S, P/FCF, P/OCF, EV/EBITDA, EV/EBIT, EV/revenue, EV/FCF) and yields with formulas, share-count provenance and SEC filing links.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        },
+        {
+          "name": "Point-in-time valuation multiples over time",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:q/valuation-history?frequency=monthly&limit=12",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                ":q",
+                "valuation-history"
+              ],
+              "query": [
+                {
+                  "key": "frequency",
+                  "value": "monthly",
+                  "description": "`daily`, `weekly` or `monthly`."
+                },
+                {
+                  "key": "date_from",
+                  "value": "",
+                  "description": "Earliest date, inclusive (YYYY-MM-DD). Alias `from`.",
+                  "disabled": true
+                },
+                {
+                  "key": "date_to",
+                  "value": "",
+                  "description": "Latest date, inclusive (YYYY-MM-DD). Alias `to`.",
+                  "disabled": true
+                },
+                {
+                  "key": "source",
+                  "value": "",
+                  "description": "`combined`, `iex` or `external`.",
+                  "disabled": true
+                },
+                {
+                  "key": "ticker",
+                  "value": "",
+                  "description": "Specific share-class ticker when an issuer lists several.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "12",
+                  "description": "Points per page (1 to 260)."
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "Rows to skip: `next_offset` of the previous page.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "q",
+                  "value": "AAPL",
+                  "description": "Ticker in capitals (any share class), SEC CIK, or a company name only one filer has."
+                }
+              ]
+            },
+            "description": "Historical market cap, EV and valuation multiples sampled daily, weekly or monthly using only SEC filings whose filed date is on or before each date, with min, p25, median, p75, max, current and current_percentile summary stats.\n\nReference: https://younesa.com/docs/integrations/rest-api/"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
